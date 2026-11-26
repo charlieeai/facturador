@@ -1,0 +1,86 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Emisor\Aplicacion;
+use Emisor\Config;
+use Symfony\Component\Dotenv\Dotenv;
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+$ayuda = <<<TXT
+Emisor de boletas de venta electrónicas - Villa de Paracas
+
+Uso:
+  bin/emisor emitir [--desde=AAAA-MM-DD] [--hasta=AAAA-MM-DD] [--matriz=ruta.xlsx] [--simular]
+      Lee la matriz y emite las boletas de los depósitos nuevos.
+      --desde    por defecto, FECHA_CORTE de la configuración
+      --hasta    por defecto, hoy
+      --matriz   usa un archivo local en vez de descargarlo de Dropbox
+      --simular  no numera, no envía a SUNAT ni correos: solo muestra qué se emitiría y qué está observado
+
+  bin/emisor registro
+      Lista las boletas del registro propio.
+
+La configuración se lee de variables de entorno o del archivo .env (ver .env.example).
+
+TXT;
+
+$comando = $argv[1] ?? null;
+$opciones = [];
+foreach (array_slice($argv, 2) as $argumento) {
+    if (preg_match('/^--([a-z-]+)(?:=(.*))?$/', $argumento, $m)) {
+        $opciones[$m[1]] = $m[2] ?? true;
+    } else {
+        fwrite(STDERR, "Argumento no reconocido: $argumento\n\n$ayuda");
+        exit(2);
+    }
+}
+
+if (!in_array($comando, ['emitir', 'registro'], true)) {
+    fwrite($comando === null || $comando === 'ayuda' ? STDOUT : STDERR, $ayuda);
+    exit($comando === null || $comando === 'ayuda' ? 0 : 2);
+}
+
+$env = dirname(__DIR__) . '/.env';
+if (is_file($env)) {
+    (new Dotenv())->usePutenv(false)->load($env);
+}
+
+try {
+    $config = Config::desdeEntorno();
+
+    if ($comando === 'registro') {
+        foreach (Aplicacion::registro($config)->todas() as $b) {
+            printf(
+                "%-12s %s  lote %-10s %s %10s  %-28s %s\n",
+                $b->numero(),
+                $b->fechaEmision,
+                $b->lote,
+                $b->moneda,
+                number_format($b->monto, 2),
+                $b->estado,
+                $b->correoEnviadoEn ? 'correo enviado' : 'sin correo'
+            );
+        }
+        exit(0);
+    }
+
+    $zona = Config::zona();
+    $desde = isset($opciones['desde'])
+        ? new DateTimeImmutable((string) $opciones['desde'], $zona)
+        : ($config->fecha('FECHA_CORTE') ?? throw new InvalidArgumentException('Indica --desde o FECHA_CORTE'));
+    $hasta = isset($opciones['hasta'])
+        ? new DateTimeImmutable((string) $opciones['hasta'], $zona)
+        : new DateTimeImmutable('today', $zona);
+
+    $proceso = Aplicacion::proceso($config, isset($opciones['matriz']) ? (string) $opciones['matriz'] : null);
+    $resumen = $proceso->ejecutar($desde, $hasta, isset($opciones['simular']));
+
+    echo $resumen->comoTexto();
+    exit($resumen->errores ? 1 : 0);
+} catch (Throwable $e) {
+    fwrite(STDERR, 'Error: ' . $e->getMessage() . "\n");
+    exit(1);
+}

@@ -1,0 +1,94 @@
+# Emisor de boletas – Villa de Paracas
+
+Programa que lee la matriz de cobranzas (MATRIZ VP), emite las boletas de venta
+electrónicas a SUNAT con Greenter, envía el PDF a cada cliente y deja un registro
+para que Contabilidad lo revise. El contexto y las decisiones están en
+[`../CLAUDE.md`](../CLAUDE.md).
+
+## Cómo funciona una corrida
+
+1. Reintenta las boletas que quedaron firmadas sin respuesta de SUNAT, con el mismo número.
+2. Lee la hoja `Ingresos`: filas con `Area = Cobranza`, con fecha y monto de depósito,
+   entre `--desde` (por defecto `FECHA_CORTE`) y `--hasta` (por defecto, hoy).
+3. Junta en un solo depósito las filas del mismo lote con la misma fecha
+   (`BOLETA_AGRUPACION=deposito`), o emite una boleta por fila (`fila`).
+4. Descarta los depósitos que ya están en el registro. Si alguno cambió de monto
+   después de emitido, lo reporta (puede corresponder una nota de crédito).
+5. Valida cada depósito. Lo que no pasa queda en "observados" con el motivo:
+   sin DNI, RUC (correspondería factura), dos DNI (copropietarios), correo inválido,
+   concepto distinto de CUOTAS o INICIAL, cuota sin número, pago parcial o en
+   exceso, fila que ya tiene número de boleta en la matriz, fuera de plazo.
+6. Numera (B001-N), firma, guarda el XML, lo envía a SUNAT y guarda la constancia (CDR).
+7. A cada boleta aceptada le genera el PDF y lo envía por correo al cliente.
+8. Actualiza `boletas.csv`, `observados.csv` y, si está configurado, el Google Sheet;
+   envía el resumen de la corrida a Contabilidad.
+
+Se puede correr las veces que se quiera: un depósito ya emitido no se vuelve a emitir.
+Por eso se puede programar una corrida diaria aunque la matriz se actualice cada
+varios días: cada corrida solo toma lo nuevo.
+
+## Uso
+
+```bash
+composer install
+cp .env.example .env   # completar los datos
+bin/emisor emitir --simular                        # muestra qué se emitiría, sin enviar nada
+bin/emisor emitir --matriz=/ruta/MATRIZ_VP.xlsx    # emite usando un archivo local
+bin/emisor emitir                                  # emite descargando la matriz de Dropbox
+bin/emisor registro                                # lista las boletas emitidas
+```
+
+En `EMISOR_DIRECTORIO_DATOS` (por defecto `var/`) quedan:
+
+| Ruta | Contenido |
+|---|---|
+| `registro-beta.sqlite`, `registro-produccion.sqlite` | Registro propio: numeración y estado de cada boleta |
+| `comprobantes/xml`, `cdr`, `pdf` | XML firmado, constancia de SUNAT y PDF de cada boleta |
+| `boletas.csv`, `observados.csv` | Copia del registro y observados de la última corrida |
+| `corridas/` | Resumen de cada corrida |
+| `correos/` | Correos guardados como `.eml` cuando no hay servidor de correo o casilla de prueba |
+
+**Este directorio no puede ser temporal en producción**: si se pierde el registro,
+se pierde la numeración y la protección contra boletas duplicadas.
+
+## Seguridad en beta
+
+- En beta ningún correo llega a un cliente real: va a `CORREO_PRUEBA` o se guarda en disco.
+- Beta y producción usan registros distintos, así que la numeración de prueba no afecta la real.
+- La verificación del certificado TLS de SUNAT está activada (antes Greenter la desactivaba).
+- `.env`, certificados (`.pem`, `.pfx`) y archivos Excel están en `.gitignore`.
+
+## Pruebas
+
+```bash
+vendor/bin/phpunit
+```
+
+Incluyen una corrida completa con una matriz inventada y SUNAT simulado (la firma
+es real, con el certificado de prueba de Greenter) y la validación del XML contra
+el esquema UBL 2.1.
+
+## Pendiente de confirmar (se cambia en `.env`, sin tocar código)
+
+| Variable | Valor actual | Quién confirma |
+|---|---|---|
+| `BOLETA_TIPO_OPERACION` | `0101` (venta interna) | Contador: código para el anticipo |
+| `BOLETA_LEYENDA_PAGO_ANTICIPADO` | `1` (se añade `***Pago Anticipado***`) | Contador |
+| `BOLETA_DESCRIPCION` | `PAGO DE {cuotas} DEL LOTE {lote} DEL PROYECTO : VILLA DE PARACAS` | Contador |
+| `TC_REGLA` | `dia_anterior` | Contador |
+| `BOLETA_FECHA_EMISION` | `deposito` | Contador, según el plazo que acepte SUNAT |
+| `BOLETA_MAX_DIAS_ATRAS` | sin límite | Norma de SUNAT (revisar RS 000048-2026/SUNAT) |
+| `BOLETA_AGRUPACION` | `deposito` (mismo lote y fecha) | Decidido para el piloto |
+| `FECHA_CORTE` | `2026-11-01` | Gerencia o Contabilidad |
+| `EMISOR_*` | razón social, dirección y ubigeo por completar | Ficha RUC |
+
+## Lo que no está hecho o no se pudo probar
+
+- **Envío por resumen diario**: no está construido. Cada boleta se envía de forma
+  individual y SUNAT responde con su constancia.
+- **SUNAT beta, BCRP, Dropbox y Google Sheets** no se probaron contra los servicios
+  reales: la red del entorno donde se construyó no tenía acceso. La lectura de la
+  respuesta del BCRP se escribió según el formato conocido de su API y hay que
+  confirmarla con una consulta real.
+- **Despliegue**: falta elegir dónde corre (con disco persistente para el registro)
+  y cómo se programa.

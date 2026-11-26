@@ -1,0 +1,17 @@
+/vendor/
+/var/*
+!/var/.gitkeep
+!composer.lock
+
+# Secretos y datos personales: nunca al repositorio
+.env
+.env.local
+*.pfx
+*.p12
+*.pem
+*.key
+credenciales*.json
+*.xlsx
+*.xlsm
+/.phpunit.result.cache
+/.phpunit.cache/

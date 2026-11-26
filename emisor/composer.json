@@ -1,0 +1,65 @@
+{
+    "name": "omaha/emisor-boletas",
+    "description": "Emisión de boletas de venta electrónicas de Villa de Paracas a partir de la matriz de cobranzas, con Greenter.",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "ext-curl": "*",
+        "ext-dom": "*",
+        "ext-mbstring": "*",
+        "ext-openssl": "*",
+        "ext-pdo_sqlite": "*",
+        "ext-soap": "*",
+        "php": ">=8.1",
+        "dompdf/dompdf": "^3.0",
+        "greenter/lite": "5.4.x-dev",
+        "greenter/report": "5.4.x-dev",
+        "openspout/openspout": "^4.24",
+        "symfony/dotenv": "^6.4",
+        "symfony/mailer": "^6.4"
+    },
+    "require-dev": {
+        "greenter/ubl-validator": "^2.3",
+        "phpunit/phpunit": "^10.5"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../packages/*",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "greenter/xml": "5.4.x-dev",
+                    "greenter/xcodes": "5.4.x-dev",
+                    "greenter/xml-parser": "5.4.x-dev",
+                    "greenter/lite": "5.4.x-dev",
+                    "greenter/report": "5.4.x-dev",
+                    "greenter/validator": "5.4.x-dev",
+                    "greenter/data": "5.4.x-dev",
+                    "greenter/htmltopdf": "5.4.x-dev",
+                    "greenter/ws": "5.4.x-dev",
+                    "greenter/cpe-validator": "5.4.x-dev",
+                    "greenter/core": "5.4.x-dev"
+                }
+            }
+        }
+    ],
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "autoload": {
+        "psr-4": {
+            "Emisor\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Emisor\\Tests\\": "tests/"
+        }
+    },
+    "bin": [
+        "bin/emisor"
+    ],
+    "config": {
+        "sort-packages": true
+    }
+}

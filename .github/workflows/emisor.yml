@@ -1,0 +1,38 @@
+name: Emisor de boletas
+
+on:
+  push:
+    branches: [ main, master ]
+    paths: [ 'emisor/**', 'packages/**', '.github/workflows/emisor.yml' ]
+  pull_request:
+    paths: [ 'emisor/**', 'packages/**', '.github/workflows/emisor.yml' ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    name: Pruebas del emisor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: emisor
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, curl, soap, dom, openssl, pdo_sqlite, zip, gd
+          coverage: none
+          tools: composer:v2
+
+      - name: Instalar dependencias
+        run: composer install --no-interaction --no-progress
+
+      - name: Pruebas
+        run: vendor/bin/phpunit
