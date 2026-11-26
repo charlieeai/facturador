@@ -82,13 +82,25 @@ el esquema UBL 2.1.
 | `FECHA_CORTE` | `2026-11-01` | Gerencia o Contabilidad |
 | `EMISOR_*` | razón social, dirección y ubigeo por completar | Ficha RUC |
 
+## Qué se probó contra los servicios reales (26/11/2026)
+
+- **SUNAT beta**: dos boletas de prueba (datos inventados, una de dos cuotas y una
+  de cuota inicial) firmadas por el emisor fueron **aceptadas con código 0**, sin
+  observaciones, con la verificación TLS activada.
+- **BCRP**: el tipo de cambio se obtiene bien (p. ej., un pago del lunes 23/11 toma
+  el valor publicado el viernes 20/11). El sitio del BCRP tiene protección anti-bots:
+  con varias consultas seguidas responde una página de verificación, y a veces agrega
+  un aviso de PHP en HTML después del JSON. Por eso se hace una sola consulta por
+  corrida, con reintentos; si aun así falla, esos depósitos quedan como error y se
+  emiten en la siguiente corrida.
+
 ## Lo que no está hecho o no se pudo probar
 
 - **Envío por resumen diario**: no está construido. Cada boleta se envía de forma
   individual y SUNAT responde con su constancia.
-- **SUNAT beta, BCRP, Dropbox y Google Sheets** no se probaron contra los servicios
-  reales: la red del entorno donde se construyó no tenía acceso. La lectura de la
-  respuesta del BCRP se escribió según el formato conocido de su API y hay que
-  confirmarla con una consulta real.
+- **Dropbox, Google Sheets y el envío real de correos** no se probaron: faltan las
+  credenciales.
+- **Proxy**: el cliente SOAP de PHP no usa la variable `HTTPS_PROXY`. Si el servidor
+  donde corra el emisor sale a internet por un proxy, habrá que configurarlo aparte.
 - **Despliegue**: falta elegir dónde corre (con disco persistente para el registro)
   y cómo se programa.

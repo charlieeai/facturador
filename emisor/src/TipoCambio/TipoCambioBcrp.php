@@ -31,12 +31,16 @@ final class TipoCambioBcrp implements TipoCambio
         'JUL' => 7, 'AGO' => 8, 'SET' => 9, 'SEP' => 9, 'OCT' => 10, 'NOV' => 11, 'DIC' => 12,
     ];
 
-    /** @var array<string, array<string, float>> valores por fecha (Y-m-d), en caché por rango consultado */
-    private array $cache = [];
+    /** @var array<string, float> valores por fecha (Y-m-d) ya descargados */
+    private array $valores = [];
+    private ?string $cubiertoDesde = null;
+    private ?string $cubiertoHasta = null;
 
     public function __construct(
         private ClienteHttp $http,
         private string $regla = Config::TC_DIA_ANTERIOR,
+        private int $intentos = 3,
+        private int $esperaSegundos = 3,
     ) {
     }
 
@@ -67,21 +71,49 @@ final class TipoCambioBcrp implements TipoCambio
         );
     }
 
-    /** @return array<string, float> */
+    /**
+     * El sitio del BCRP tiene protección anti-bots: si recibe varias consultas
+     * seguidas responde con una página de verificación en vez de datos. Por eso
+     * se hace una sola consulta por corrida, desde la primera fecha pedida hasta
+     * hoy (los depósitos se procesan de la fecha más antigua a la más reciente),
+     * y se reintenta si llega la página de verificación.
+     *
+     * @return array<string, float>
+     */
     private function valores(DateTimeImmutable $desde, DateTimeImmutable $hasta): array
     {
-        $clave = $desde->format('Y-m-d') . '/' . $hasta->format('Y-m-d');
-        if (isset($this->cache[$clave])) {
-            return $this->cache[$clave];
+        $d = $desde->format('Y-m-d');
+        $h = $hasta->format('Y-m-d');
+        if ($this->cubiertoDesde !== null && $d >= $this->cubiertoDesde && $h <= $this->cubiertoHasta) {
+            return $this->valores;
         }
 
-        $url = sprintf(self::URL, self::SERIE, $desde->format('Y-m-d'), $hasta->format('Y-m-d'));
-        $respuesta = $this->http->solicitar('GET', $url);
-        if ($respuesta['estado'] !== 200) {
-            throw new RuntimeException("El BCRP respondió {$respuesta['estado']} al pedir el tipo de cambio");
+        $hoy = new DateTimeImmutable('today', Config::zona());
+        $nuevoDesde = min($d, $this->cubiertoDesde ?? $d);
+        $nuevoHasta = max($h, $hoy->format('Y-m-d'));
+        $url = sprintf(self::URL, self::SERIE, $nuevoDesde, $nuevoHasta);
+
+        $ultimoError = '';
+        for ($intento = 1; $intento <= $this->intentos; ++$intento) {
+            try {
+                $respuesta = $this->http->solicitar('GET', $url);
+                if ($respuesta['estado'] !== 200) {
+                    throw new RuntimeException("el BCRP respondió HTTP {$respuesta['estado']}");
+                }
+                $this->valores = self::interpretar($respuesta['cuerpo']) + $this->valores;
+                $this->cubiertoDesde = $nuevoDesde;
+                $this->cubiertoHasta = $nuevoHasta;
+
+                return $this->valores;
+            } catch (RuntimeException $e) {
+                $ultimoError = $e->getMessage();
+                if ($intento < $this->intentos) {
+                    sleep($this->esperaSegundos * $intento);
+                }
+            }
         }
 
-        return $this->cache[$clave] = self::interpretar($respuesta['cuerpo']);
+        throw new RuntimeException("No se pudo obtener el tipo de cambio del BCRP: $ultimoError");
     }
 
     /**
@@ -89,9 +121,11 @@ final class TipoCambioBcrp implements TipoCambio
      */
     public static function interpretar(string $json): array
     {
-        $datos = json_decode($json, true);
+        // A veces el servidor del BCRP agrega después del JSON un aviso de PHP en HTML
+        // ("Notice: Undefined offset"); se toma solo el objeto JSON del inicio.
+        $datos = json_decode(self::objetoInicial($json), true);
         if (!is_array($datos) || !isset($datos['periods']) || !is_array($datos['periods'])) {
-            throw new RuntimeException('Respuesta del BCRP con formato inesperado');
+            throw new RuntimeException('respuesta del BCRP con formato inesperado (posible verificación anti-bots)');
         }
 
         $valores = [];
@@ -113,5 +147,37 @@ final class TipoCambioBcrp implements TipoCambio
         }
 
         return $valores;
+    }
+
+    /** Devuelve el primer objeto JSON completo del texto, ignorando lo que venga después. */
+    private static function objetoInicial(string $texto): string
+    {
+        $inicio = strpos($texto, '{');
+        if ($inicio === false) {
+            return $texto;
+        }
+        $profundidad = 0;
+        $enCadena = false;
+        $largo = strlen($texto);
+        for ($i = $inicio; $i < $largo; ++$i) {
+            $c = $texto[$i];
+            if ($enCadena) {
+                if ($c === '\\') {
+                    ++$i;
+                } elseif ($c === '"') {
+                    $enCadena = false;
+                }
+                continue;
+            }
+            if ($c === '"') {
+                $enCadena = true;
+            } elseif ($c === '{') {
+                ++$profundidad;
+            } elseif ($c === '}' && --$profundidad === 0) {
+                return substr($texto, $inicio, $i - $inicio + 1);
+            }
+        }
+
+        return $texto;
     }
 }
