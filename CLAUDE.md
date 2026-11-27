@@ -70,7 +70,16 @@ El archivo tiene ~1 millón de filas con formato; leer en modo `read_only` y cor
 
 - Primero registra los movimientos del banco en un Excel de ingresos y egresos
   (`movimientos bancarios VP - Matriz.xlsx`, en Dropbox, carpeta Villa de Paracas/Contabilidad/movimientos)
-  y después llena la matriz. Ese Excel puede ser mejor fuente que la matriz: probablemente tiene una fila por depósito. Pendiente revisar su estructura.
+  y después llena la matriz. Revisado el 27/11/2026 (hoja `ME BCP RECAU`, cuenta recaudadora en dólares, encabezados en la fila 2):
+  - Una fila por depósito real. En 2026: 541 depósitos de venta, todos con `Referencia` = "DEPOSITO POR SEPARACION DE LOT...",
+    cliente en `Proveedor` y lote en `Glosa` (p. ej. "MZ B LOTE 44 II ETAPA").
+  - El lote se lee de la `Glosa` en 502 de 541 casos con un patrón simple (el resto: varios lotes o formatos como "Lote (F-12)").
+    465 se enlazan a un lote de la matriz con un solo DNI y correo.
+  - 441 de 541 coinciden con un depósito de la matriz por fecha (±3 días) y monto exacto; 86 más coinciden por nombre y fecha
+    pero no por monto (la matriz los partió entre cuotas).
+  - Las boletas de SOL usan el texto de `Referencia` como descripción.
+  - Propuesta: usar este archivo como fuente (una boleta por depósito, por el monto recibido) y la matriz solo para DNI y correo por lote.
+  - La copia revisada llega hasta el 03/11/2026, y la matriz hasta el 14/11/2026.
 - Regla fija: si el cliente deposita de más, el excedente pasa a la siguiente cuota. Es automatizable.
 - Facturas (compradores con RUC): pocas. Siguen a mano en SOL; el emisor las deja como observadas.
 - Contabilidad emite en SOL y después el contador envía la boleta al cliente. Hay atraso de meses
