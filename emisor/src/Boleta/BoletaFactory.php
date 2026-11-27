@@ -20,8 +20,9 @@ use Greenter\Model\Sale\SaleDetail;
  * Arma la boleta de venta electrónica (tipo 03, UBL 2.1) de un depósito,
  * con las reglas de CLAUDE.md:
  * - Moneda USD, 1 ítem (unidad NIU), afectación IGV 30: inafecto, operación onerosa.
- * - Tipo de operación configurable (POR CONFIRMAR con el contador el código de anticipo).
- * - Descripción configurable, con la leyenda ***Pago Anticipado*** opcional.
+ * - Tipo de operación 0101 (venta interna). SOL usa 0104 (anticipos) en sus boletas, pero SUNAT
+ *   rechaza 0104 en boletas enviadas desde un sistema propio (error 3206, probado en beta el 27/11/2026).
+ * - Descripción configurable; por defecto la misma de SOL, con la leyenda ***Pago Anticipado***.
  */
 final class BoletaFactory
 {
@@ -149,14 +150,14 @@ final class BoletaFactory
     {
         $plantilla = $this->config->texto(
             'BOLETA_DESCRIPCION',
-            'PAGO DE {cuotas} DEL LOTE {lote} DEL PROYECTO : VILLA DE PARACAS'
+            'DEPOSITO DE SEPARACION DEL LOTE {lote} DEL PROYECTO : VILLA DE PARACAS'
         );
         $texto = strtr($plantilla, [
             '{cuotas}' => self::textoCuotas($cuotas),
             '{lote}' => mb_strtoupper($lote),
         ]);
         if ($this->config->booleano('BOLETA_LEYENDA_PAGO_ANTICIPADO', true)) {
-            $texto .= ' ***Pago Anticipado***';
+            $texto .= '***Pago Anticipado***';
         }
 
         return $texto;

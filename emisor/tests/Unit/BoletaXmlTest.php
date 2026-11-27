@@ -52,7 +52,7 @@ final class BoletaXmlTest extends TestCase
         self::assertSame('30', $xp->evaluate('string(//cac:InvoiceLine//cbc:TaxExemptionReasonCode)'));
         self::assertSame('9998', $xp->evaluate('string(//cac:InvoiceLine//cac:TaxScheme/cbc:ID)'));
         self::assertSame(
-            'PAGO DE CUOTAS 5 Y 6 DEL LOTE D-16 DEL PROYECTO : VILLA DE PARACAS ***Pago Anticipado***',
+            'DEPOSITO DE SEPARACION DEL LOTE D-16 DEL PROYECTO : VILLA DE PARACAS***Pago Anticipado***',
             $xp->evaluate('string(//cac:InvoiceLine/cac:Item/cbc:Description)')
         );
         self::assertSame(

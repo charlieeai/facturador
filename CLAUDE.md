@@ -62,8 +62,11 @@ El archivo tiene ~1 millón de filas con formato; leer en modo `read_only` y cor
   (`https://estadisticas.bcrp.gob.pe/estadisticas/series/api/PD04640PD/json/{desde}/{hasta}`); feriados vienen "n.d.", usar el último publicado.
   POR CONFIRMAR con Contabilidad: TC del mismo día de pago o del día hábil anterior (el de SUNAT suele ser el cierre del día anterior).
 - Ítem: 1 unidad (NIU), tipo bien, afectación IGV 30 (inafecto – operación onerosa), IGV 0.
-- Operación de anticipo (en SOL se marcaba "pago anticipado"). POR CONFIRMAR con el contador el código de tipo de operación.
-- Descripción: `DEPOSITO DE SEPARACION DEL LOTE {letra}-{nro} DEL PROYECTO : VILLA DE PARACAS` (en SOL se añadía `***Pago Anticipado***`).
+- Tipo de operación: 0101 (venta interna). El XML de EB01-486 (SOL) lleva 0104 (venta interna - anticipos), pero SUNAT beta
+  rechaza 0104 en boletas de sistema propio (error 3206: en el catálogo 51, 0104 no está habilitado para boleta). Probado el 27/11/2026.
+- Descripción: `DEPOSITO DE SEPARACION DEL LOTE {lote} DEL PROYECTO : VILLA DE PARACAS***Pago Anticipado***` (igual que SOL, sin espacio antes de los asteriscos).
+- Dirección del emisor como en SOL: urbanización dentro de la línea de dirección y el campo urbanización en "-"
+  (si va "URB. LAS GARDENIAS ET. UNO" en ese campo, SUNAT observa con el código 4095). Ubigeo 150140, confirmado en el XML de SOL.
 - Fecha de emisión: la fecha de pago. En SOL se aceptaban hasta 2 días hacia atrás; validar el plazo real para el sistema propio.
 
 ## Lo que se sabe del proceso actual (contador, 27/11/2026)
@@ -115,7 +118,11 @@ En la hoja 4 de la matriz hay boletas duplicadas históricas (lote D-16).
 
 - En SOL no hace falta: firma SUNAT. Con sistema propio, el fondo firma con su certificado (archivo .pfx/.p12, no token USB).
 - Opción gratuita: Certificado Digital Tributario (CDT) de SUNAT, se pide con clave SOL. Requisito según SUNAT: estar afecto
-  al impuesto a la renta de tercera categoría. Un fondo de inversión probablemente no lo está (hipótesis): probar en SOL.
+  al impuesto a la renta de tercera categoría. La ficha RUC del fondo (27/11/2026, tipo de contribuyente 37 - fondos mutuos de inversión)
+  solo tiene afectos IGV, retenciones de 4ta y 5ta categoría y EsSalud: no renta de tercera. Conclusión: probablemente no califica; hay que comprar.
+- El fondo no tiene partida registral en la ficha RUC. Si el proveedor del certificado pide vigencia de poder de SUNARP,
+  preguntar qué aceptan para un fondo de inversión (el administrador es la sociedad gestora).
+- Ficha RUC: emisor electrónico desde 11/06/2020 (boletas) y 24/03/2023 (facturas).
 - Si no califica, comprar uno (precios vistos el 27/11/2026, con IGV): Acepta o Girasol S/ 236 por 1 año y ~S/ 472-490 por 3 años;
   Llama.pe S/ 295 por 1 año. Verificar que el proveedor esté en el registro ROPS de INDECOPI.
 - Brisas de Camacho necesita su propio certificado (va a nombre del RUC que firma).
@@ -168,7 +175,7 @@ Después del viernes: alta SEE – Del Contribuyente y registro del certificado,
 2. Separaciones: ¿de dónde salen DNI y correo? (¿la hoja "Datos Sperant" los tiene?)
 3. Compradores con RUC: pocos; por ahora a mano en SOL.
 4. Fecha de corte del piloto (posterior al último depósito emitido en SOL).
-5. Código de operación de anticipo y si se mantiene la leyenda `***Pago Anticipado***`. Pedido: XML de EB01-486 descargado de SOL.
+5. Resuelto: 0101 con la leyenda `***Pago Anticipado***` en la descripción (0104 lo rechaza SUNAT en boletas de sistema propio).
 6. ¿Para qué se usa el tipo de cambio? La boleta de SOL no lo muestra.
 7. Plazo de conservación de XML y constancias.
 8. Casilla de envío.
@@ -176,4 +183,5 @@ Después del viernes: alta SEE – Del Contribuyente y registro del certificado,
 10. Descripción: un solo texto como en SOL o distinguir separación, cuota inicial y cuota N.
 11. Pago parcial o en exceso: ¿boleta por lo depositado? (recomendado)
 12. ¿El emisor debe leer el Excel de movimientos bancarios en vez de la matriz?
-13. ¿El fondo califica para el CDT gratuito?
+13. CDT gratuito: probablemente no (sin renta de tercera en la ficha RUC). Confirmar al intentarlo en SOL o con la contabilidad externa.
+14. Contabilidad externa: coordinar que dejen de emitir boletas en SOL desde la fecha de corte.

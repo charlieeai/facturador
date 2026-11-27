@@ -72,9 +72,9 @@ el esquema UBL 2.1.
 
 | Variable | Valor actual | Quién confirma |
 |---|---|---|
-| `BOLETA_TIPO_OPERACION` | `0101` (venta interna) | Contador: código para el anticipo |
-| `BOLETA_LEYENDA_PAGO_ANTICIPADO` | `1` (se añade `***Pago Anticipado***`) | Contador |
-| `BOLETA_DESCRIPCION` | `PAGO DE {cuotas} DEL LOTE {lote} DEL PROYECTO : VILLA DE PARACAS` | Contador |
+| `BOLETA_TIPO_OPERACION` | `0101` (venta interna) | SOL usa 0104 (anticipos), pero SUNAT beta rechaza 0104 en boletas de sistema propio (error 3206) |
+| `BOLETA_LEYENDA_PAGO_ANTICIPADO` | `1` (se añade `***Pago Anticipado***`) | Como en SOL |
+| `BOLETA_DESCRIPCION` | `DEPOSITO DE SEPARACION DEL LOTE {lote} DEL PROYECTO : VILLA DE PARACAS` | Como en SOL; el contador puede pedir distinguir cuotas |
 | `TC_REGLA` | `dia_anterior` | Contador |
 | `BOLETA_FECHA_EMISION` | `deposito` | Contador, según el plazo que acepte SUNAT |
 | `BOLETA_MAX_DIAS_ATRAS` | sin límite | Norma de SUNAT (revisar RS 000048-2026/SUNAT) |
