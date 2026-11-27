@@ -9,27 +9,31 @@ No contiene claves ni datos personales de clientes: esos van en variables de ent
 Dejar de emitir a mano en SUNAT SOL las boletas de venta de lotes de Villa de Paracas.
 El sistema lee los depósitos registrados en la matriz de cobranzas, emite la boleta electrónica directamente a SUNAT,
 envía el PDF al cliente por correo y deja un registro para que Contabilidad lo revise una vez por semana.
-No necesita ser inmediato: basta una corrida diaria.
+No necesita ser inmediato. La meta de fondo es liberar tiempo del contador.
 
 ## Decisiones tomadas
 
 - Opción elegida: sistema propio (SEE – Del Contribuyente), no Nubefact ni agente en navegador.
 - Motor: Greenter (PHP, licencia MIT). Se descartó SIS-Facturador porque tiene el tipo de operación fijo (no permite anticipo) y no genera PDF.
-- Piloto: un solo RUC, Villa de Paracas Fondo de Inversión (RUC 20603626347). ValueX Propiedades (proyecto Brisas de Camacho) va después.
+- Piloto: un solo RUC, Villa de Paracas Fondo de Inversión (RUC 20603626347). Es el proyecto que más boletas emite.
+  Confirmado el 27/11/2026: SOL de ese RUC accesible, domicilio fiscal habido. Brisas de Camacho va después (otro RUC, otra configuración del mismo emisor).
 - Origen de datos: archivo MATRIZ VP en Dropbox (lo actualiza una persona de cobranzas/contabilidad). Solo lectura.
 - Ya no hay correo de Ana Belén como disparador; ya no se usa Apps Script.
-- Una boleta por fila de depósito (hoy se hace una por cuota). Debe poder configurarse para agrupar por depósito.
+- Una boleta por depósito: filas del mismo lote con la misma fecha de depósito se juntan (`BOLETA_AGRUPACION=deposito`).
+  Configurable a una boleta por fila. El monto de la boleta es lo depositado.
 - Registro de control: Google Sheet (Contabilidad lo revisa semanalmente). No escribir el número de boleta de vuelta en la matriz durante el piloto.
 - La casilla de envío debe ser del dominio del fondo (no personal).
 - Ya existe la clave SOL principal.
 
 ## Arquitectura (To-Be)
 
-1. Corrida diaria programada (por ejemplo 7 p. m.).
+1. Corrida a pedido o programada. La matriz depende de la conciliación manual del contador con el BCP (Telecrédito),
+   así que no hay hora fija; como la corrida no repite lo ya emitido, se puede programar a diario sin riesgo.
 2. Lee la matriz desde Dropbox (API, token de solo lectura), hoja `Ingresos`, filas con `Area = "Cobranza"`.
 3. Toma los depósitos con `FECHA DE DEP` >= fecha de corte que no estén ya en el registro.
 4. Valida documento, correo, importe y concepto. Lo que falla va a "observados" y no se emite.
-5. Arma y firma la boleta B001-N con Greenter, la envía a SUNAT y la incluye en el resumen diario; consulta el estado.
+5. Arma y firma la boleta B001-N con Greenter y la envía a SUNAT de forma individual (no por resumen diario).
+   Si SUNAT no responde, se reintenta con el mismo número en la siguiente corrida.
 6. Genera el PDF, guarda PDF + XML + constancia (CDR), anota en el registro.
 7. Envía el PDF al cliente desde la casilla del fondo.
 8. Envía a Contabilidad un resumen del día: emitidas, enviadas, observadas.
@@ -62,6 +66,24 @@ El archivo tiene ~1 millón de filas con formato; leer en modo `read_only` y cor
 - Descripción: `DEPOSITO DE SEPARACION DEL LOTE {letra}-{nro} DEL PROYECTO : VILLA DE PARACAS` (en SOL se añadía `***Pago Anticipado***`).
 - Fecha de emisión: la fecha de pago. En SOL se aceptaban hasta 2 días hacia atrás; validar el plazo real para el sistema propio.
 
+## Lo que se sabe del proceso actual (contador, 27/11/2026)
+
+- Primero registra los movimientos del banco en un Excel de ingresos y egresos
+  (`movimientos bancarios VP - Matriz.xlsx`, en Dropbox, carpeta Villa de Paracas/Contabilidad/movimientos)
+  y después llena la matriz. Ese Excel puede ser mejor fuente que la matriz: probablemente tiene una fila por depósito. Pendiente revisar su estructura.
+- Regla fija: si el cliente deposita de más, el excedente pasa a la siguiente cuota. Es automatizable.
+- Facturas (compradores con RUC): pocas. Siguen a mano en SOL; el emisor las deja como observadas.
+- Contabilidad emite en SOL y después el contador envía la boleta al cliente. Hay atraso de meses
+  (el 26/11/2026 envió una boleta de julio).
+- Boleta de ejemplo EB01-486 (SOL): cuota 6 del lote B-44, depositada el 03/11/2026 y emitida el 13/11/2026.
+  - La fecha de emisión real es el día en que se emite, no la del depósito (contradice "fecha de emisión = fecha de pago").
+  - La descripción dice `DEPOSITO DE SEPARACION DEL LOTE ...` aunque sea una cuota.
+  - La boleta de SOL no muestra tipo de cambio.
+  - Esa fila de la matriz no tiene `BOLETA N°`: lo emitido en SOL en noviembre no está marcado. La fecha de corte
+    debe ser posterior al último depósito emitido en SOL (cruzar con el reporte de comprobantes emitidos de SOL).
+- Datos del emisor según esa boleta: VILLA DE PARACAS FONDO DE INVERSION, CAL. LAS ALDABAS 559 INT. 501
+  URB. LAS GARDENIAS ET. UNO, SANTIAGO DE SURCO - LIMA - LIMA (ubigeo 150140, por verificar en la ficha RUC).
+
 ## Calidad de datos (2025–2026, 1,758 filas con depósito)
 
 Ver `Observaciones_MATRIZ_VP_2025_2026.xlsx`. Bloquean la emisión:
@@ -80,6 +102,15 @@ En la hoja 4 de la matriz hay boletas duplicadas históricas (lote D-16).
 - Usar usuario secundario SOL con permiso solo de emisión electrónica, no la clave principal.
 - No exponer una API pública: es un proceso programado, no un servicio web.
 
+## Certificado digital
+
+- En SOL no hace falta: firma SUNAT. Con sistema propio, el fondo firma con su certificado (archivo .pfx/.p12, no token USB).
+- Opción gratuita: Certificado Digital Tributario (CDT) de SUNAT, se pide con clave SOL. Requisito según SUNAT: estar afecto
+  al impuesto a la renta de tercera categoría. Un fondo de inversión probablemente no lo está (hipótesis): probar en SOL.
+- Si no califica, comprar uno (precios vistos el 27/11/2026, con IGV): Acepta o Girasol S/ 236 por 1 año y ~S/ 472-490 por 3 años;
+  Llama.pe S/ 295 por 1 año. Verificar que el proveedor esté en el registro ROPS de INDECOPI.
+- Brisas de Camacho necesita su propio certificado (va a nombre del RUC que firma).
+
 ## Requisitos para habilitar el repositorio
 
 - PHP 8.1+ con Composer; extensiones `soap`, `openssl`, `zlib`, `dom`, `mbstring`, `curl`.
@@ -89,6 +120,18 @@ En la hoja 4 de la matriz hay boletas duplicadas históricas (lote D-16).
 - Google: cuenta de servicio con acceso al Sheet de registro.
 - Correo: casilla del dominio del fondo con acceso por SMTP o API.
 - Hosting con tarea programada (Cloud Run Jobs o Railway cron) y gestor de secretos.
+
+## Estado de la implementación (27/11/2026)
+
+Código en `emisor/` (ver `emisor/README.md`). Rama `claude/busy-hopper-va7q2n`.
+- Hecho: lector de la matriz, agrupación por depósito, validaciones, tipo de cambio del BCRP, boleta con Greenter,
+  envío a SUNAT, registro SQLite (numeración y no duplicar), PDF, correos (en beta nunca a clientes), hoja de control CSV y Google Sheet.
+- Verificación TLS de SUNAT activada en `packages/ws`.
+- Probado: 47 pruebas automáticas; SUNAT beta aceptó dos boletas de prueba con código 0; tipo de cambio real del BCRP.
+- Simulación con la matriz real (depósitos 1 al 25/11/2026): 21 se emitirían, 11 observados.
+- Sin probar por falta de credenciales: Dropbox, Google Sheets, correo real.
+- No construido: envío por resumen diario, facturas, notas de crédito, lectura del Excel de movimientos.
+- El sitio del BCRP bloquea consultas seguidas (anti-bots): se hace una consulta por corrida con reintentos.
 
 ## Roadmap hasta el viernes 27/11/2026 (piloto en beta, sin producción)
 
@@ -113,10 +156,15 @@ Después del viernes: alta SEE – Del Contribuyente y registro del certificado,
 ## Preguntas abiertas
 
 1. Copropietarios: ¿a nombre de quién va la boleta y a qué correo se envía?
-2. Separaciones: ¿de dónde salen DNI y correo?
-3. Compradores con RUC: ¿factura en lugar de boleta?
-4. Fecha de corte del piloto.
-5. Código de operación de anticipo y si se mantiene la leyenda `***Pago Anticipado***`.
-6. Regla de tipo de cambio (mismo día o día hábil anterior).
+2. Separaciones: ¿de dónde salen DNI y correo? (¿la hoja "Datos Sperant" los tiene?)
+3. Compradores con RUC: pocos; por ahora a mano en SOL.
+4. Fecha de corte del piloto (posterior al último depósito emitido en SOL).
+5. Código de operación de anticipo y si se mantiene la leyenda `***Pago Anticipado***`. Pedido: XML de EB01-486 descargado de SOL.
+6. ¿Para qué se usa el tipo de cambio? La boleta de SOL no lo muestra.
 7. Plazo de conservación de XML y constancias.
 8. Casilla de envío.
+9. Fecha de emisión: día de la emisión (como hoy en SOL) o día del depósito.
+10. Descripción: un solo texto como en SOL o distinguir separación, cuota inicial y cuota N.
+11. Pago parcial o en exceso: ¿boleta por lo depositado? (recomendado)
+12. ¿El emisor debe leer el Excel de movimientos bancarios en vez de la matriz?
+13. ¿El fondo califica para el CDT gratuito?
