@@ -125,7 +125,11 @@ En la hoja 4 de la matriz hay boletas duplicadas históricas (lote D-16).
 - Ficha RUC: emisor electrónico desde 11/06/2020 (boletas) y 24/03/2023 (facturas).
 - Si no califica, comprar uno (precios vistos el 27/11/2026, con IGV): Acepta o Girasol S/ 236 por 1 año y ~S/ 472-490 por 3 años;
   Llama.pe S/ 295 por 1 año. Verificar que el proveedor esté en el registro ROPS de INDECOPI.
-- Brisas de Camacho necesita su propio certificado (va a nombre del RUC que firma).
+- Cada RUC necesita su propio certificado (va a nombre del RUC que firma). Un proyecto no puede emitir boletas de otro:
+  SUNAT lo trata como no otorgar comprobante (Oficio 275-2002, art. 174 num. 1 del Código Tributario).
+- Los otros proyectos inmobiliarios (Brisas de Camacho y demás) son S.A.C., no fondos: normalmente afectos a renta de tercera,
+  así que probablemente califican para el CDT gratuito. Revisar "Tributos afectos" en la ficha RUC de cada uno e intentarlo en SOL antes de comprar.
+  Solo Villa de Paracas (fondo) necesitaría comprar.
 
 ## Requisitos para habilitar el repositorio
 
