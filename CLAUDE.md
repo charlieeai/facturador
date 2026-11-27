@@ -130,6 +130,14 @@ En la hoja 4 de la matriz hay boletas duplicadas históricas (lote D-16).
 - Los otros proyectos inmobiliarios (Brisas de Camacho y demás) son S.A.C., no fondos: normalmente afectos a renta de tercera,
   así que probablemente califican para el CDT gratuito. Revisar "Tributos afectos" en la ficha RUC de cada uno e intentarlo en SOL antes de comprar.
   Solo Villa de Paracas (fondo) necesitaría comprar.
+- Brisas de Camacho = VALUEX PROPIEDADES S.A.C., RUC 20610333738. Ficha RUC: afecta a renta de tercera categoría desde 19/12/2023.
+  El 27/11/2026 SOL mostró el formulario "Solicitud de Certificado Digital Tributario" (CDT para agente automatizado).
+
+## Personas
+
+- Ricardo: jefe de contabilidad (su correo es el registrado en SOL de ValueX).
+- Grover: contador que mantiene la matriz y el Excel de movimientos; trabaja con Ricardo.
+- Contabilidad externa: emite hoy las boletas en SOL.
 
 ## Requisitos para habilitar el repositorio
 
