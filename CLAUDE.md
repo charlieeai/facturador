@@ -132,6 +132,12 @@ En la hoja 4 de la matriz hay boletas duplicadas históricas (lote D-16).
   Solo Villa de Paracas (fondo) necesitaría comprar.
 - Brisas de Camacho = VALUEX PROPIEDADES S.A.C., RUC 20610333738. Ficha RUC: afecta a renta de tercera categoría desde 19/12/2023.
   El 27/11/2026 SOL mostró el formulario "Solicitud de Certificado Digital Tributario" (CDT para agente automatizado).
+- Términos del CDT (leídos el 27/11/2026; RS 038-2020/SUNAT): lo emite RENIEC con SUNAT como entidad de registro, gratis,
+  vigencia 3 años desde la emisión, uso exclusivo para firmar comprobantes del propio titular en SEE - Del Contribuyente,
+  SEE - Facturador o SEE - OSE (sirve para el emisor). Condiciones declaradas: datos del RUC correctos, empresa en operaciones,
+  sin suspensión ni baja, domicilio habido, afecta a renta de tercera, no ser OSE ni PSE, ingresos netos 2019 ≤ S/ 1 260 000
+  (o inicio de operaciones en 2020), sin otro CDT vigente y no más de dos CDT obtenidos. Se descarga desde el Buzón SOL.
+  Si se usa para otra cosa, SUNAT puede pedir su cancelación.
 
 ## Personas
 
