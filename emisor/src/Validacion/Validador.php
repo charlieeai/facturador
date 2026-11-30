@@ -20,6 +20,8 @@ final class Validador
         private float $toleranciaDiferencia = 1.00,
         /** Si no es null, máximo de días entre el depósito y la emisión. */
         private ?int $maxDiasAtras = null,
+        /** Copropietarios (dos DNI): true = boleta a nombre del primero; false = observar. */
+        private bool $copropietariosAlPrimero = true,
     ) {
     }
 
@@ -42,16 +44,22 @@ final class Validador
             }
         }
 
-        [$dni, $motivoDocumento] = $this->documento($primera);
+        [$dni, $motivoDocumento, $copropietarios] = $this->documento($primera);
         if ($motivoDocumento !== null) {
             $motivos[] = $motivoDocumento;
         }
 
-        if ($primera->comprador === null) {
+        $nombre = $primera->comprador;
+        if ($nombre === null) {
             $motivos[] = 'Falta el nombre del comprador';
+        } elseif ($copropietarios) {
+            $nombre = self::primerNombre($nombre);
+            if ($nombre === null) {
+                $motivos[] = 'Tiene dos DNI pero no se pudo separar el nombre del primer comprador (usar "/" o " Y " entre nombres)';
+            }
         }
 
-        $email = $primera->email === null ? null : mb_strtolower(trim($primera->email));
+        $email = self::primerCorreo($primera->email);
         if ($email === null) {
             $motivos[] = 'Falta el correo del comprador';
         } elseif (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
@@ -101,40 +109,72 @@ final class Validador
             return ResultadoValidacion::observado(array_values(array_unique($motivos)));
         }
 
-        return ResultadoValidacion::valido(new Comprador((string) $dni, (string) $primera->comprador, (string) $email));
+        return ResultadoValidacion::valido(new Comprador((string) $dni, (string) $nombre, (string) $email));
     }
 
     /**
-     * @return array{0: ?string, 1: ?string} [dni normalizado, motivo de observación]
+     * @return array{0: ?string, 1: ?string, 2: bool} [dni normalizado, motivo de observación, es copropiedad]
      */
     private function documento(FilaMatriz $fila): array
     {
         $original = $fila->documento;
         if ($original === null) {
-            return [null, 'Falta el DNI del comprador'];
+            return [null, 'Falta el DNI del comprador', false];
         }
 
         $digitos = preg_replace('/\D/', '', $original) ?? '';
-        $hayVariosNumeros = preg_match_all('/\d{7,}/', $original) > 1;
+        $numeros = preg_match_all('/\d{7,}/', $original, $m) ? $m[0] : [];
 
-        if ($hayVariosNumeros || strlen($digitos) === 16) {
-            return [null, 'Tiene dos documentos (copropietarios): falta definir a nombre de quién va la boleta'];
+        if (count($numeros) > 1 || strlen($digitos) === 16) {
+            if (!$this->copropietariosAlPrimero) {
+                return [null, 'Tiene dos documentos (copropietarios): falta definir a nombre de quién va la boleta', true];
+            }
+            // Copropietarios: la boleta va a nombre del primero.
+            $primero = count($numeros) > 1 ? $numeros[0] : substr($digitos, 0, 8);
+            if (strlen($primero) === 7) {
+                $primero = '0' . $primero;
+            }
+
+            return strlen($primero) === 8
+                ? [$primero, null, true]
+                : [null, "El primer DNI de \"$original\" no tiene 8 dígitos", true];
         }
         if (strlen($digitos) === 11) {
             if ($digitos === $this->rucEmisor) {
-                return [null, 'El documento del comprador es el RUC del propio fondo'];
+                return [null, 'El documento del comprador es el RUC del propio emisor', false];
             }
 
-            return [null, "El comprador tiene RUC $digitos: correspondería factura, no boleta"];
+            return [null, "El comprador tiene RUC $digitos: correspondería factura, no boleta", false];
         }
         // Excel guarda el DNI como número y se pierde el cero inicial (01234567 -> 1234567).
         if (strlen($digitos) === 7 && $fila->documentoEraNumero) {
             $digitos = '0' . $digitos;
         }
         if (strlen($digitos) !== 8) {
-            return [null, "El DNI \"$original\" no tiene 8 dígitos"];
+            return [null, "El DNI \"$original\" no tiene 8 dígitos", false];
         }
 
-        return [$digitos, null];
+        return [$digitos, null, false];
+    }
+
+    /** "JUAN PEREZ / MARIA LOPEZ" o "JUAN PEREZ Y MARIA LOPEZ" -> "JUAN PEREZ"; null si no hay separador. */
+    public static function primerNombre(string $nombres): ?string
+    {
+        $partes = preg_split('/\s*[\/;]\s*|\s+[Yy]\s+/u', trim($nombres)) ?: [];
+        $partes = array_values(array_filter(array_map('trim', $partes), static fn (string $p): bool => $p !== ''));
+
+        return count($partes) >= 2 ? $partes[0] : null;
+    }
+
+    /** Si la celda tiene varios correos, se usa el primero. */
+    public static function primerCorreo(?string $correos): ?string
+    {
+        if ($correos === null || trim($correos) === '') {
+            return null;
+        }
+        $partes = preg_split('/[\s;,\/]+/', mb_strtolower(trim($correos))) ?: [];
+        $partes = array_values(array_filter($partes, static fn (string $p): bool => $p !== '' && $p !== 'y'));
+
+        return $partes[0] ?? null;
     }
 }

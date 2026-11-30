@@ -77,10 +77,47 @@ final class ValidadorTest extends TestCase
     {
         yield 'sin dni' => [null, 'Falta el DNI'];
         yield 'ruc de empresa' => ['20123456789', 'correspondería factura'];
-        yield 'ruc del fondo' => [self::RUC_FONDO, 'RUC del propio fondo'];
-        yield 'dos dni con barra' => ['12345678 / 87654321', 'copropietarios'];
-        yield 'dos dni pegados' => ['1234567887654321', 'copropietarios'];
+        yield 'ruc del emisor' => [self::RUC_FONDO, 'RUC del propio emisor'];
         yield 'dni corto escrito como texto' => ['1234567', 'no tiene 8 dígitos'];
+    }
+
+    public function testCopropietariosVaAlPrimero(): void
+    {
+        $validador = new Validador(self::RUC_FONDO);
+        $hoy = new DateTimeImmutable('2026-11-05');
+
+        $resultado = $validador->validar(new Deposito([self::fila([
+            'documento' => '12345678 / 87654321',
+            'comprador' => 'JUAN PEREZ RIOS Y MARIA LOPEZ DIAZ',
+            'email' => 'juan@example.com; maria@example.com',
+        ])]), $hoy, $hoy);
+        self::assertTrue($resultado->esValido(), implode(' | ', $resultado->motivos));
+        self::assertSame('12345678', $resultado->comprador?->dni);
+        self::assertSame('JUAN PEREZ RIOS', $resultado->comprador?->nombre);
+        self::assertSame('juan@example.com', $resultado->comprador?->email);
+
+        $pegados = $validador->validar(new Deposito([self::fila([
+            'documento' => '1234567887654321',
+            'comprador' => 'JUAN PEREZ / MARIA LOPEZ',
+        ])]), $hoy, $hoy);
+        self::assertSame('12345678', $pegados->comprador?->dni);
+        self::assertSame('JUAN PEREZ', $pegados->comprador?->nombre);
+    }
+
+    public function testCopropietariosSinSeparadorDeNombresSeObserva(): void
+    {
+        $motivos = $this->validar([self::fila(['documento' => '12345678 87654321', 'comprador' => 'JUAN PEREZ MARIA LOPEZ'])]);
+
+        self::assertStringContainsString('no se pudo separar el nombre', $motivos[0]);
+    }
+
+    public function testCopropietariosEnModoObservar(): void
+    {
+        $validador = new Validador(self::RUC_FONDO, 1.00, null, false);
+        $hoy = new DateTimeImmutable('2026-11-05');
+        $resultado = $validador->validar(new Deposito([self::fila(['documento' => '12345678 / 87654321'])]), $hoy, $hoy);
+
+        self::assertStringContainsString('copropietarios', $resultado->motivos[0]);
     }
 
     public function testCorreoInvalidoYConceptoDesconocido(): void

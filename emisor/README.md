@@ -76,7 +76,8 @@ el esquema UBL 2.1.
 | `BOLETA_LEYENDA_PAGO_ANTICIPADO` | `1` (se añade `***Pago Anticipado***`) | Como en SOL |
 | `BOLETA_DESCRIPCION` | `DEPOSITO DE SEPARACION DEL LOTE {lote} DEL PROYECTO : VILLA DE PARACAS` | Como en SOL; el contador puede pedir distinguir cuotas |
 | `TC_REGLA` | `dia_anterior` | Contador |
-| `BOLETA_FECHA_EMISION` | `deposito` | Contador, según el plazo que acepte SUNAT |
+| `BOLETA_FECHA_EMISION` | `corrida` (día en que se emite) | Decidido el 30/11/2026 |
+| `BOLETA_COPROPIETARIOS` | `primero` (boleta y correo al primero) | Decidido el 30/11/2026 |
 | `BOLETA_MAX_DIAS_ATRAS` | sin límite | Norma de SUNAT (revisar RS 000048-2026/SUNAT) |
 | `BOLETA_AGRUPACION` | `deposito` (mismo lote y fecha) | Decidido para el piloto |
 | `FECHA_CORTE` | `2026-11-01` | Gerencia o Contabilidad |

@@ -24,6 +24,11 @@ No necesita ser inmediato. La meta de fondo es liberar tiempo del contador.
 - Registro de control: Google Sheet (Contabilidad lo revisa semanalmente). No escribir el número de boleta de vuelta en la matriz durante el piloto.
 - La casilla de envío debe ser del dominio del fondo (no personal).
 - Ya existe la clave SOL principal.
+- 30/11/2026: se empieza por Brisas de Camacho (ValueX Propiedades S.A.C.), que obtiene el certificado gratis (CDT).
+  Villa de Paracas sigue cuando llegue su certificado comprado.
+- 30/11/2026: fecha de emisión = día en que se emite (`BOLETA_FECHA_EMISION=corrida`); copropietarios: boleta y correo
+  al primero (`BOLETA_COPROPIETARIOS=primero`); depósitos en soles llevan boleta en soles; fecha de corte con la
+  contabilidad externa dejando de emitir en SOL ese día (fecha por definir).
 
 ## Arquitectura (To-Be)
 
@@ -191,7 +196,7 @@ Después del viernes: alta SEE – Del Contribuyente y registro del certificado,
 
 ## Preguntas abiertas
 
-1. Copropietarios: ¿a nombre de quién va la boleta y a qué correo se envía?
+1. Resuelto: copropietarios → boleta y correo al primero.
 2. Separaciones: ¿de dónde salen DNI y correo? (¿la hoja "Datos Sperant" los tiene?)
 3. Compradores con RUC: pocos; por ahora a mano en SOL.
 4. Fecha de corte del piloto (posterior al último depósito emitido en SOL).
@@ -199,9 +204,10 @@ Después del viernes: alta SEE – Del Contribuyente y registro del certificado,
 6. ¿Para qué se usa el tipo de cambio? La boleta de SOL no lo muestra.
 7. Plazo de conservación de XML y constancias.
 8. Casilla de envío.
-9. Fecha de emisión: día de la emisión (como hoy en SOL) o día del depósito.
+9. Resuelto: fecha de emisión = día en que se emite.
 10. Descripción: un solo texto como en SOL o distinguir separación, cuota inicial y cuota N.
 11. Pago parcial o en exceso: ¿boleta por lo depositado? (recomendado)
-12. ¿El emisor debe leer el Excel de movimientos bancarios en vez de la matriz?
+12. ¿El emisor debe leer el Excel de movimientos bancarios en vez de la matriz? En VP ese Excel tiene el nombre del cliente
+    en todos los depósitos, el DNI solo en 33 de 541 (2026) y ningún correo: DNI y correo deben salir de otra lista.
 13. CDT gratuito: probablemente no (sin renta de tercera en la ficha RUC). Confirmar al intentarlo en SOL o con la contabilidad externa.
 14. Contabilidad externa: coordinar que dejen de emitir boletas en SOL desde la fecha de corte.

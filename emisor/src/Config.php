@@ -115,7 +115,7 @@ final class Config
 
     public function reglaFechaEmision(): string
     {
-        return $this->texto('BOLETA_FECHA_EMISION', self::FECHA_EMISION_DEPOSITO);
+        return $this->texto('BOLETA_FECHA_EMISION', self::FECHA_EMISION_CORRIDA);
     }
 
     public function reglaTipoCambio(): string

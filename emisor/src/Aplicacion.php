@@ -45,6 +45,7 @@ final class Aplicacion
                 $config->texto('EMISOR_RUC'),
                 $config->numero('BOLETA_TOLERANCIA_USD', 1.00),
                 $config->opcional('BOLETA_MAX_DIAS_ATRAS') === null ? null : $config->entero('BOLETA_MAX_DIAS_ATRAS', 2),
+                $config->texto('BOLETA_COPROPIETARIOS', 'primero') === 'primero',
             ),
             tipoCambio: self::tipoCambio($config, $http),
             fabrica: new BoletaFactory($config),
