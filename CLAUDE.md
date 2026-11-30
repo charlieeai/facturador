@@ -128,7 +128,9 @@ En la hoja 4 de la matriz hay boletas duplicadas históricas (lote D-16).
 - El fondo no tiene partida registral en la ficha RUC. Si el proveedor del certificado pide vigencia de poder de SUNARP,
   preguntar qué aceptan para un fondo de inversión (el administrador es la sociedad gestora).
 - Ficha RUC: emisor electrónico desde 11/06/2020 (boletas) y 24/03/2023 (facturas).
-- Si no califica, comprar uno (precios vistos el 27/11/2026, con IGV): Acepta o Girasol S/ 236 por 1 año y ~S/ 472-490 por 3 años;
+- Compra para Villa de Paracas: Girasol, producto "Certificado digital para facturación electrónica" (no el NRUS, que es para RUC 10,
+  ni el One Shot). Precios con IGV confirmados en su página el 30/11/2026: 1 año S/ 236, 2 años S/ 472, 3 años S/ 472
+  ("3 años al precio de 2"). Elegido: 3 años, S/ 472. Otras opciones vistas el 27/11/2026: Acepta S/ 236 por 1 año,
   Llama.pe S/ 295 por 1 año. Verificar que el proveedor esté en el registro ROPS de INDECOPI.
 - Cada RUC necesita su propio certificado (va a nombre del RUC que firma). Un proyecto no puede emitir boletas de otro:
   SUNAT lo trata como no otorgar comprobante (Oficio 275-2002, art. 174 num. 1 del Código Tributario).
