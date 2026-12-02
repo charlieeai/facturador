@@ -22,6 +22,8 @@ final class Validador
         private ?int $maxDiasAtras = null,
         /** Copropietarios (dos DNI): true = boleta a nombre del primero; false = observar. */
         private bool $copropietariosAlPrimero = true,
+        /** true: solo se emite si STATUS dice CANCELADO (la cuota está pagada completa). */
+        private bool $exigirCancelado = true,
     ) {
     }
 
@@ -33,6 +35,21 @@ final class Validador
     {
         $motivos = [];
         $primera = $deposito->primera();
+
+        if ($this->exigirCancelado) {
+            foreach ($deposito->filas as $fila) {
+                $etiqueta = sprintf('Fila %d (%s)', $fila->numeroFila, $fila->descripcionCuota());
+                switch ($fila->estado()) {
+                    case FilaMatriz::PENDIENTE:
+                        return ResultadoValidacion::enEspera("$etiqueta: STATUS PENDIENTE, la cuota aún no está cancelada");
+                    case FilaMatriz::ANULADA:
+                        return ResultadoValidacion::enEspera("$etiqueta: STATUS ANULADA");
+                    case FilaMatriz::SIN_STATUS:
+                        $motivos[] = sprintf('%s: STATUS "%s" no es CANCELADO ni PENDIENTE', $etiqueta, $fila->status ?? '');
+                        break;
+                }
+            }
+        }
 
         foreach (['documento' => 'DNI', 'email' => 'Email', 'comprador' => 'Comprador'] as $campo => $nombre) {
             $distintos = array_unique(array_map(
@@ -85,11 +102,13 @@ final class Validador
             $motivos[] = 'El monto depositado debe ser mayor que cero';
         }
 
+        // Si se confía en STATUS, la cuota CANCELADA se emite aunque el depósito difiera del importe
+        // (redondeos o excedente que la matriz pasa a la cuota siguiente).
         $importe = $deposito->importeCronograma();
-        if ($importe !== null && abs($deposito->monto() - $importe) > $this->toleranciaDiferencia) {
+        if (!$this->exigirCancelado && $importe !== null && abs($deposito->montoDepositado() - $importe) > $this->toleranciaDiferencia) {
             $motivos[] = sprintf(
                 'Pago parcial o en exceso: depositó USD %.2f y las cuotas suman USD %.2f',
-                $deposito->monto(),
+                $deposito->montoDepositado(),
                 $importe
             );
         }

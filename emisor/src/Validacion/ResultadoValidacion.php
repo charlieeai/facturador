@@ -10,7 +10,14 @@ final class ResultadoValidacion
     private function __construct(
         public readonly ?Comprador $comprador,
         public readonly array $motivos,
+        /** true: no se emite todavía pero no es un error (cuota PENDIENTE o ANULADA). */
+        public readonly bool $enEspera = false,
     ) {
+    }
+
+    public static function enEspera(string $motivo): self
+    {
+        return new self(null, [$motivo], true);
     }
 
     public static function valido(Comprador $comprador): self

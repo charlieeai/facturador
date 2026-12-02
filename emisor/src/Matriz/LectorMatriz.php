@@ -38,6 +38,7 @@ final class LectorMatriz
         'FECHA DE DEP' => 'fechaDeposito',
         'DEPOSITO' => 'deposito',
         'BOLETA N°' => 'boleta',
+        'STATUS' => 'status',
     ];
 
     /** @var list<string> */
@@ -193,6 +194,7 @@ final class LectorMatriz
             fechaDeposito: $this->fecha($valor('fechaDeposito'), $numero),
             deposito: $this->numero($valor('deposito')),
             boletaAnterior: $this->texto($valor('boleta')),
+            status: $this->texto($valor('status')),
         );
     }
 

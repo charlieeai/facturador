@@ -110,7 +110,12 @@ final class Config
 
     public function agrupacion(): string
     {
-        return $this->texto('BOLETA_AGRUPACION', self::AGRUPAR_POR_DEPOSITO);
+        return $this->texto('BOLETA_AGRUPACION', self::AGRUPAR_POR_FILA);
+    }
+
+    public function criterioMonto(): string
+    {
+        return $this->texto('BOLETA_MONTO', 'deposito');
     }
 
     public function reglaFechaEmision(): string
@@ -140,6 +145,7 @@ final class Config
             'BOLETA_AGRUPACION' => [$this->agrupacion(), [self::AGRUPAR_POR_DEPOSITO, self::AGRUPAR_POR_FILA]],
             'BOLETA_FECHA_EMISION' => [$this->reglaFechaEmision(), [self::FECHA_EMISION_DEPOSITO, self::FECHA_EMISION_CORRIDA]],
             'TC_REGLA' => [$this->reglaTipoCambio(), [self::TC_MISMO_DIA, self::TC_DIA_ANTERIOR]],
+            'BOLETA_MONTO' => [$this->criterioMonto(), ['deposito', 'importe']],
         ];
         foreach ($opciones as $clave => [$valor, $permitidos]) {
             if (!in_array($valor, $permitidos, true)) {

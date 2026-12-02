@@ -15,6 +15,8 @@ final class ResumenCorrida
     public array $emitidas = [];
     /** @var list<Observado> */
     public array $observados = [];
+    /** @var list<Observado> con depósito pero sin emitir todavía (cuota PENDIENTE o ANULADA) */
+    public array $enEspera = [];
     /** @var list<string> */
     public array $errores = [];
     /** @var list<string> */
@@ -82,6 +84,19 @@ final class ResumenCorrida
                 implode(', ', $o->deposito->numerosDeFila()),
                 implode('; ', $o->motivos)
             );
+        }
+        if ($this->enEspera) {
+            $lineas[] = '';
+            $lineas[] = sprintf('Con depósito pero sin emitir todavía (cuota no cancelada): %d', count($this->enEspera));
+            foreach ($this->enEspera as $o) {
+                $lineas[] = sprintf(
+                    '  - %s  lote %s  USD %s: %s',
+                    $o->deposito->fecha()->format('d/m/Y'),
+                    $o->deposito->lote(),
+                    number_format($o->deposito->montoDepositado(), 2),
+                    implode('; ', $o->motivos)
+                );
+            }
         }
         if ($this->errores) {
             $lineas[] = '';

@@ -31,6 +31,7 @@ final class ValidadorTest extends TestCase
             fechaDeposito: $c['fecha'] ?? new DateTimeImmutable('2026-11-05'),
             deposito: $c['deposito'] ?? 807.14,
             boletaAnterior: $c['boleta'] ?? null,
+            status: array_key_exists('status', $c) ? $c['status'] : 'CANCELADO',
         );
     }
 
@@ -133,12 +134,38 @@ final class ValidadorTest extends TestCase
         self::assertSame(['Fila 10: falta el número de CUOTA'], $this->validar([self::fila(['cuota' => null])]));
     }
 
-    public function testPagoParcialSeObservaYLosCentavosNo(): void
+    public function testSinExigirCanceladoElPagoParcialSeObservaYLosCentavosNo(): void
     {
-        self::assertSame([], $this->validar([self::fila(['deposito' => 807.50])]));
+        $validador = new Validador(self::RUC_FONDO, 1.00, null, true, false);
+        $hoy = new DateTimeImmutable('2026-11-05');
 
-        $motivos = $this->validar([self::fila(['deposito' => 400.00])]);
+        self::assertTrue($validador->validar(new Deposito([self::fila(['deposito' => 807.50])]), $hoy, $hoy)->esValido());
+
+        $motivos = $validador->validar(new Deposito([self::fila(['deposito' => 400.00])]), $hoy, $hoy)->motivos;
         self::assertStringContainsString('Pago parcial o en exceso', $motivos[0]);
+    }
+
+    public function testCuotaCanceladaSeEmiteAunqueElDepositoDifiera(): void
+    {
+        self::assertSame([], $this->validar([self::fila(['deposito' => 945.25, 'importe' => 995.25, 'status' => 'CANCELADO'])]));
+        self::assertSame([], $this->validar([self::fila(['status' => 'CANCELADO 26'])]));
+    }
+
+    public function testCuotaPendienteOAnuladaEspera(): void
+    {
+        $validador = new Validador(self::RUC_FONDO);
+        $hoy = new DateTimeImmutable('2026-11-05');
+
+        $pendiente = $validador->validar(new Deposito([self::fila(['deposito' => 400.00, 'status' => 'PENDIENTE'])]), $hoy, $hoy);
+        self::assertTrue($pendiente->enEspera);
+        self::assertStringContainsString('STATUS PENDIENTE', $pendiente->motivos[0]);
+
+        self::assertTrue($validador->validar(new Deposito([self::fila(['status' => 'ANULADA'])]), $hoy, $hoy)->enEspera);
+    }
+
+    public function testStatusVacioSeObserva(): void
+    {
+        self::assertStringContainsString('no es CANCELADO ni PENDIENTE', $this->validar([self::fila(['status' => null])])[0]);
     }
 
     public function testFilasDelMismoDepositoConDistintoComprador(): void

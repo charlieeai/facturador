@@ -43,7 +43,7 @@ final class ProcesoEmisionTest extends TestCase
         $this->config = ConfigPrueba::crear($this->datos);
     }
 
-    private function proceso(): ProcesoEmision
+    private function proceso(?Agrupador $agrupador = null): ProcesoEmision
     {
         $real = new ServicioSunat($this->config);
         $sunat = new class ($real, $this) implements EnviadorSunat {
@@ -68,7 +68,7 @@ final class ProcesoEmisionTest extends TestCase
             config: $this->config,
             fuente: new ArchivoLocal($this->matriz),
             lector: new LectorMatriz(),
-            agrupador: new Agrupador(Config::AGRUPAR_POR_DEPOSITO),
+            agrupador: $agrupador ?? new Agrupador(Config::AGRUPAR_POR_DEPOSITO),
             validador: new Validador('20603626347'),
             tipoCambio: new TipoCambioFijo(3.385),
             fabrica: new BoletaFactory($this->config),
@@ -146,6 +146,44 @@ final class ProcesoEmisionTest extends TestCase
         self::assertSame([], $segunda->errores);
         self::assertSame('B001-1', $segunda->emitidas[0]->numero());
         self::assertCount(1, Aplicacion::registro($this->config)->todas());
+    }
+
+    public function testPorCuotaSoloEmiteLasCanceladasYNoDuplicaSiCambiaLaFecha(): void
+    {
+        $this->config = ConfigPrueba::crear($this->datos, ['BOLETA_AGRUPACION' => 'fila']);
+        MatrizFalsa::crear($this->matriz, [
+            MatrizFalsa::fila(['CUOTA' => 5]),
+            MatrizFalsa::fila(['CUOTA' => 6, 'DEPOSITO' => 400.0, 'STATUS' => 'PENDIENTE']),
+            MatrizFalsa::fila(['CUOTA' => 7, 'STATUS' => null]),
+        ]);
+
+        $resumen = $this->correrPorCuota();
+        self::assertSame(['B001-1'], array_map(static fn (BoletaRegistrada $b): string => $b->numero(), $resumen->emitidas));
+        self::assertSame('CUOTA 5', $resumen->emitidas[0]->cuotas);
+        self::assertCount(1, $resumen->enEspera);
+        self::assertCount(1, $resumen->observados);
+
+        // Cobranza corrige la fecha de la cuota 5 y completa la 6: la 5 no se repite, la 6 sale.
+        MatrizFalsa::crear($this->matriz, [
+            MatrizFalsa::fila(['CUOTA' => 5, 'FECHA DE DEP' => new DateTimeImmutable('2026-11-06')]),
+            MatrizFalsa::fila(['CUOTA' => 6]),
+        ]);
+        $segunda = $this->correrPorCuota();
+        self::assertSame(['B001-2'], array_map(static fn (BoletaRegistrada $b): string => $b->numero(), $segunda->emitidas));
+        self::assertSame(1, $segunda->yaEmitidas);
+
+        // Se corrige el DNI de la cuota 5: no se emite de nuevo, se observa como posible duplicado.
+        MatrizFalsa::crear($this->matriz, [MatrizFalsa::fila(['CUOTA' => 5, 'DNI' => '87654321'])]);
+        $tercera = $this->correrPorCuota();
+        self::assertSame([], $tercera->emitidas);
+        self::assertStringContainsString('Posible duplicado', $tercera->observados[0]->motivos[0]);
+    }
+
+    private function correrPorCuota(): \Emisor\Proceso\ResumenCorrida
+    {
+        $proceso = $this->proceso(new Agrupador(Config::AGRUPAR_POR_FILA));
+
+        return $proceso->ejecutar(new DateTimeImmutable('2026-11-01'), new DateTimeImmutable('2026-11-30'), false);
     }
 
     public function testRechazoQuedaRegistradoYNoSeReenvia(): void

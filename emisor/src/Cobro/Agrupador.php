@@ -18,8 +18,10 @@ use Emisor\Matriz\FilaMatriz;
  */
 final class Agrupador
 {
-    public function __construct(private string $modo = Config::AGRUPAR_POR_DEPOSITO)
-    {
+    public function __construct(
+        private string $modo = Config::AGRUPAR_POR_DEPOSITO,
+        private string $criterioMonto = Deposito::MONTO_DEPOSITO,
+    ) {
     }
 
     /**
@@ -44,7 +46,11 @@ final class Agrupador
             $grupos[$clave][] = $fila;
         }
 
-        $depositos = array_map(static fn (array $filas): Deposito => new Deposito($filas), array_values($grupos));
+        $porCuota = $this->modo === Config::AGRUPAR_POR_FILA;
+        $depositos = array_map(
+            fn (array $filas): Deposito => new Deposito($filas, $this->criterioMonto, $porCuota),
+            array_values($grupos)
+        );
         usort($depositos, static fn (Deposito $a, Deposito $b): int => [$a->fecha(), $a->primera()->numeroFila] <=> [$b->fecha(), $b->primera()->numeroFila]);
 
         return $depositos;

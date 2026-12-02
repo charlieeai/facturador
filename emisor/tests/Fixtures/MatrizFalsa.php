@@ -19,7 +19,7 @@ final class MatrizFalsa
     /** Posiciones reales en la matriz (índice desde 0). */
     public const COLUMNAS = [
         0 => 'Area', 2 => 'LOTE', 27 => 'Comprador', 28 => 'DNI', 29 => 'Email', 35 => 'CONCEPTO',
-        36 => 'CUOTA', 39 => 'IMPORTE', 40 => 'FECHA DE DEP', 43 => 'DEPOSITO', 46 => 'BOLETA N°',
+        36 => 'CUOTA', 39 => 'IMPORTE', 40 => 'FECHA DE DEP', 43 => 'DEPOSITO', 45 => 'STATUS', 46 => 'BOLETA N°',
     ];
 
     /**
@@ -75,6 +75,7 @@ final class MatrizFalsa
             'IMPORTE' => 807.14,
             'FECHA DE DEP' => new DateTimeImmutable('2026-11-05'),
             'DEPOSITO' => 807.14,
+            'STATUS' => 'CANCELADO',
         ], $cambios);
     }
 }

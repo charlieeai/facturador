@@ -11,7 +11,8 @@ para que Contabilidad lo revise. El contexto y las decisiones están en
 2. Lee la hoja `Ingresos`: filas con `Area = Cobranza`, con fecha y monto de depósito,
    entre `--desde` (por defecto `FECHA_CORTE`) y `--hasta` (por defecto, hoy).
 3. Junta en un solo depósito las filas del mismo lote con la misma fecha
-   (`BOLETA_AGRUPACION=deposito`), o emite una boleta por fila (`fila`).
+   (`BOLETA_AGRUPACION=deposito`), o emite una boleta por cuota (`fila`, el valor por defecto desde el 02/12/2026).
+   Con `BOLETA_EXIGIR_CANCELADO=1` solo se emite la cuota con STATUS CANCELADO; las PENDIENTE esperan.
 4. Descarta los depósitos que ya están en el registro. Si alguno cambió de monto
    después de emitido, lo reporta (puede corresponder una nota de crédito).
 5. Valida cada depósito. Lo que no pasa queda en "observados" con el motivo:
@@ -79,7 +80,9 @@ el esquema UBL 2.1.
 | `BOLETA_FECHA_EMISION` | `corrida` (día en que se emite) | Decidido el 30/11/2026 |
 | `BOLETA_COPROPIETARIOS` | `primero` (boleta y correo al primero) | Decidido el 30/11/2026 |
 | `BOLETA_MAX_DIAS_ATRAS` | sin límite | Norma de SUNAT (revisar RS 000048-2026/SUNAT) |
-| `BOLETA_AGRUPACION` | `deposito` (mismo lote y fecha) | Decidido para el piloto |
+| `BOLETA_AGRUPACION` | `fila` (una boleta por cuota) | Decidido el 02/12/2026 |
+| `BOLETA_MONTO` | `deposito` (lo depositado en la fila) | POR CONFIRMAR: o el importe de la cuota |
+| `BOLETA_EXIGIR_CANCELADO` | `1` (solo STATUS CANCELADO) | Decidido el 02/12/2026 |
 | `FECHA_CORTE` | `2026-11-01` | Gerencia o Contabilidad |
 | `EMISOR_*` | razón social, dirección y ubigeo por completar | Ficha RUC |
 

@@ -106,8 +106,27 @@ final class ProcesoEmision
 
         $fechaEmision = $this->config->reglaFechaEmision() === Config::FECHA_EMISION_CORRIDA ? $hoy : $deposito->fecha();
         $validacion = $this->validador->validar($deposito, $fechaEmision, $hoy);
+        if ($validacion->enEspera) {
+            $resumen->enEspera[] = new Observado($deposito, $validacion->motivos);
+
+            return;
+        }
         if (!$validacion->esValido() || $validacion->comprador === null) {
             $resumen->observados[] = new Observado($deposito, $validacion->motivos);
+
+            return;
+        }
+
+        $mismaCuota = $deposito->esPorCuota()
+            ? $this->registro->porLoteYCuotas($deposito->loteNormalizado(), implode(', ', $deposito->cuotas()))
+            : [];
+        if ($mismaCuota) {
+            $resumen->observados[] = new Observado($deposito, [sprintf(
+                'Posible duplicado: el lote %s ya tiene la boleta %s por %s con otro DNI; revisar si se corrigió el DNI o si es un nuevo comprador',
+                $deposito->lote(),
+                $mismaCuota[0]->numero(),
+                implode(', ', $deposito->cuotas())
+            )]);
 
             return;
         }

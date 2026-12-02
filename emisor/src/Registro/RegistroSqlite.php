@@ -112,6 +112,22 @@ final class RegistroSqlite
         ]);
     }
 
+    /**
+     * Boletas ya registradas para el mismo lote y las mismas cuotas (con otra clave,
+     * por ejemplo porque se corrigió el DNI): sirve para no emitir dos veces una cuota.
+     *
+     * @return list<BoletaRegistrada>
+     */
+    public function porLoteYCuotas(string $loteNormalizado, string $cuotas): array
+    {
+        $consulta = $this->db->prepare(
+            "SELECT * FROM boletas WHERE UPPER(REPLACE(lote, ' ', '')) = ? AND cuotas = ? ORDER BY serie, correlativo"
+        );
+        $consulta->execute([$loteNormalizado, $cuotas]);
+
+        return array_map([BoletaRegistrada::class, 'desdeFila'], $consulta->fetchAll(PDO::FETCH_ASSOC));
+    }
+
     /** @return list<BoletaRegistrada> */
     public function porEstado(string $estado): array
     {

@@ -32,7 +32,26 @@ final class FilaMatriz
         /** Monto depositado anotado en esta fila. */
         public readonly ?float $deposito,
         public readonly ?string $boletaAnterior,
+        /** Columna STATUS: CANCELADO (también "CANCELADO 26"), PENDIENTE, ANULADA o vacío. */
+        public readonly ?string $status = null,
     ) {
+    }
+
+    public const CANCELADA = 'cancelada';
+    public const PENDIENTE = 'pendiente';
+    public const ANULADA = 'anulada';
+    public const SIN_STATUS = 'sin_status';
+
+    public function estado(): string
+    {
+        $status = mb_strtoupper(trim((string) $this->status));
+
+        return match (true) {
+            str_starts_with($status, 'CANCELADO') => self::CANCELADA,
+            str_starts_with($status, 'PENDIENTE') => self::PENDIENTE,
+            str_starts_with($status, 'ANULAD') => self::ANULADA,
+            default => self::SIN_STATUS,
+        };
     }
 
     public function esCobranzaConDeposito(): bool

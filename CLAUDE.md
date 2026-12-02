@@ -19,13 +19,16 @@ No necesita ser inmediato. La meta de fondo es liberar tiempo del contador.
   Confirmado el 27/11/2026: SOL de ese RUC accesible, domicilio fiscal habido. Brisas de Camacho va después (otro RUC, otra configuración del mismo emisor).
 - Origen de datos: archivo MATRIZ VP en Dropbox (lo actualiza una persona de cobranzas/contabilidad). Solo lectura.
 - Ya no hay correo de Ana Belén como disparador; ya no se usa Apps Script.
-- Una boleta por depósito: filas del mismo lote con la misma fecha de depósito se juntan (`BOLETA_AGRUPACION=deposito`).
-  Configurable a una boleta por fila. El monto de la boleta es lo depositado.
+- 02/12/2026: boleta POR CUOTA (`BOLETA_AGRUPACION=fila`), solo cuando STATUS empieza con "CANCELADO"
+  (`BOLETA_EXIGIR_CANCELADO=1`). PENDIENTE y ANULADA quedan en espera (no es error); STATUS vacío se observa.
+  Clave de no duplicar: lote + DNI + cuota (corregir la fecha no duplica; si cambia el DNI se observa como posible duplicado).
+  POR CONFIRMAR: monto de la boleta = DEPOSITO de la fila (por defecto) o IMPORTE de la cuota (`BOLETA_MONTO`).
+  En la matriz, MONTO PAGADO = DEPOSITO casi siempre; en 184 cuotas CANCELADO el depósito difiere del importe (42 por más de USD 5).
 - Registro de control: Google Sheet (Contabilidad lo revisa semanalmente). No escribir el número de boleta de vuelta en la matriz durante el piloto.
 - La casilla de envío debe ser del dominio del fondo (no personal).
 - Ya existe la clave SOL principal.
-- 30/11/2026: se empieza por Brisas de Camacho (ValueX Propiedades S.A.C.), que obtiene el certificado gratis (CDT).
-  Villa de Paracas sigue cuando llegue su certificado comprado.
+- 30/11/2026: se pensó empezar por Brisas; el 02/12/2026 se compró el certificado de Villa de Paracas (Girasol, factura
+  FL01-00006673 del 30/11/2026, S/ 236, 12 meses: vence ~noviembre 2027) y se sigue con Villa de Paracas como piloto.
 - 30/11/2026: fecha de emisión = día en que se emite (`BOLETA_FECHA_EMISION=corrida`); copropietarios: boleta y correo
   al primero (`BOLETA_COPROPIETARIOS=primero`); depósitos en soles llevan boleta en soles; fecha de corte con la
   contabilidad externa dejando de emitir en SOL ese día (fecha por definir).
@@ -164,7 +167,14 @@ En la hoja 4 de la matriz hay boletas duplicadas históricas (lote D-16).
 - Correo: casilla del dominio del fondo con acceso por SMTP o API.
 - Hosting con tarea programada (Cloud Run Jobs o Railway cron) y gestor de secretos.
 
-## Estado de la implementación (27/11/2026)
+## Estado de la implementación (02/12/2026)
+
+- Simulación por cuota con la matriz real (depósitos 1/11 al 2/12/2026, 40 filas): 31 se emitirían, 5 observadas
+  (2 STATUS vacío, 1 sin número de cuota, 1 sin DNI, 1 correo inválido), 4 en espera (PENDIENTE). Lo emitido en SOL
+  en noviembre no está marcado en la matriz: la fecha de corte real debe ser posterior.
+- 52 pruebas automáticas.
+
+### Estado anterior (27/11/2026)
 
 Código en `emisor/` (ver `emisor/README.md`). Rama `claude/busy-hopper-va7q2n`.
 - Hecho: lector de la matriz, agrupación por depósito, validaciones, tipo de cambio del BCRP, boleta con Greenter,
