@@ -133,7 +133,7 @@ En la hoja 4 de la matriz hay boletas duplicadas históricas (lote D-16).
 - Ficha RUC: emisor electrónico desde 11/06/2020 (boletas) y 24/03/2023 (facturas).
 - Compra para Villa de Paracas: Girasol, producto "Certificado digital para facturación electrónica" (no el NRUS, que es para RUC 10,
   ni el One Shot). Precios con IGV confirmados en su página el 30/11/2026: 1 año S/ 236, 2 años S/ 472, 3 años S/ 472
-  ("3 años al precio de 2"). Elegido: 3 años, S/ 472. Otras opciones vistas el 27/11/2026: Acepta S/ 236 por 1 año,
+  ("3 años al precio de 2"). Comprado: 12 meses, S/ 236 (factura FL01-00006673, pedido PD20260009524), titular el apoderado. Otras opciones vistas el 27/11/2026: Acepta S/ 236 por 1 año,
   Llama.pe S/ 295 por 1 año. Verificar que el proveedor esté en el registro ROPS de INDECOPI.
 - Cada RUC necesita su propio certificado (va a nombre del RUC que firma). Un proyecto no puede emitir boletas de otro:
   SUNAT lo trata como no otorgar comprobante (Oficio 275-2002, art. 174 num. 1 del Código Tributario).
@@ -155,7 +155,8 @@ En la hoja 4 de la matriz hay boletas duplicadas históricas (lote D-16).
 
 - Ricardo: jefe de contabilidad (su correo es el registrado en SOL de ValueX).
 - Grover: contador que mantiene la matriz y el Excel de movimientos; trabaja con Ricardo.
-- Contabilidad externa: emite hoy las boletas en SOL.
+- Contabilidad externa: emite hoy las boletas en SOL. El correo y celular de contacto del SOL de Villa de Paracas
+  (sin validar al 02/12/2026) son de la contadora externa, no de la empresa: recomendado cambiarlos a contactos de la empresa.
 
 ## Requisitos para habilitar el repositorio
 
